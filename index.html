@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Paryaj</title>
+<style>
+body{margin:0;font-family:Arial;background:#0c1220;color:white;text-align:center;overflow:hidden;}
+body::before{content:"";position:absolute;width:100%;height:100%;background:radial-gradient(circle,#00ff8855,#000);z-index:-1;}
+.logo{margin-top:40px;font-size:36px;font-weight:bold;}
+.logo span{color:#00ff88;}
+.player{width:220px;margin:20px auto;animation: float 3s infinite ease-in-out;}
+@keyframes float{0%{transform:translateY(0);}50%{transform:translateY(-15px);}100%{transform:translateY(0);}}
+.coin{position:absolute;width:40px;animation:fall 5s linear infinite;}
+@keyframes fall{0%{top:-50px; transform:rotate(0deg);}100%{top:100%; transform:rotate(360deg);}}
+.btn{margin-top:10px;padding:10px 30px;font-size:16px;border:none;border-radius:30px;background:linear-gradient(45deg,#00ff88,#00cc66);color:#000;font-weight:bold;box-shadow:0 0 15px #00ff88;cursor:pointer;}
+.features{display:flex;justify-content:space-around;margin-top:20px;flex-wrap:wrap;}
+.box{background:#12182a;padding:10px;border-radius:10px;width:28%;font-size:12px;margin-bottom:10px;}
+.footer{margin-top:20px;font-size:12px;color:#aaa;}
+input{margin:5px 0;}
+form{margin-top:15px;}
+</style>
+</head>
+<body>
+
+<img src="https://cdn-icons-png.flaticon.com/512/138/138292.png" class="coin" style="left:10%; animation-delay:0s;">
+<img src="https://cdn-icons-png.flaticon.com/512/138/138292.png" class="coin" style="left:50%; animation-delay:2s;">
+<img src="https://cdn-icons-png.flaticon.com/512/138/138292.png" class="coin" style="left:80%; animation-delay:4s;">
+
+<div class="logo"><span>AI</span> PARYAJ 💰</div>
+<img src="https://i.imgur.com/8QfQG8H.png" class="player">
+
+<!-- Login / Register -->
+<div id="auth-section">
+  <form id="login-form">
+    <h4>Login</h4>
+    <input type="text" id="email" placeholder="Email"><br>
+    <input type="password" id="password" placeholder="Modpas"><br>
+    <button type="button" class="btn" onclick="login()">Login</button>
+    <button type="button" class="btn" onclick="register()">Register</button>
+    <div id="auth-message" style="margin-top:10px; color:#0f0;"></div>
+  </form>
+</div>
+
+<div id="wallet-section" style="display:none; margin-top:20px;">
+  <h3>Wallet: $<span id="wallet-balance">0</span></h3>
+  <input type="number" id="cashout-amount" placeholder="Montan pou retire">
+  <button class="btn" onclick="cashout()">Retire</button>
+  <div id="cashout-message" style="margin-top:10px; color:#0f0;"></div>
+</div>
+
+<div class="features"></div>
+<div class="footer">18+ Jwe ak responsablite</div>
+
+<script>
+// 🔹 Mete URL backend ou isit la
+const BASE_URL = 'https://ai-paryaj-backend-production.up.railway.app';
+
+let currentUser = null;
+
+// Login
+function login(){
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  fetch(`${BASE_URL}/api/login`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email,password})
+  })
+  .then(res=>res.json())
+  .then(data=>{
+    if(data.email){
+      currentUser = data;
+      document.getElementById('auth-section').style.display='none';
+      document.getElementById('wallet-section').style.display='block';
+      document.getElementById('wallet-balance').textContent = data.balance;
+      document.getElementById('auth-message').textContent = "Login avèk siksè!";
+    } else {
+      document.getElementById('auth-message').textContent = data.message || "Email oswa modpas pa kòrèk";
+    }
+  })
+  .catch(err=>document.getElementById('auth-message').textContent="Erreur connexion backend");
+}
+
+// Register
+function register(){
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  fetch(`${BASE_URL}/api/register`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email,password})
+  })
+  .then(res=>res.json())
+  .then(data=>{
+    document.getElementById('auth-message').textContent = data.message || "Kont kreye avèk siksè!";
+  })
+  .catch(err=>document.getElementById('auth-message').textContent="Erreur connexion backend");
+}
+
+// Cashout
+function cashout(){
+  const amount = parseFloat(document.getElementById('cashout-amount').value);
+  const msg = document.getElementById('cashout-message');
+  if(!currentUser) return msg.textContent="Ou dwe konekte";
+  fetch(`${BASE_URL}/api/cashout`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email:currentUser.email,amount})
+  })
+  .then(res=>res.json())
+  .then(data=>{
+    if(data.success){
+      currentUser.balance = data.newBalance;
+      document.getElementById('wallet-balance').textContent = data.newBalance;
+      msg.textContent = data.message;
+    } else msg.textContent = data.message;
+  })
+  .catch(err=>msg.textContent="Erreur connexion backend");
+}
+
+// Load features dynamically
+function loadFeatures(){
+  const features = document.querySelector('.features');
+  Promise.all([
+    fetch(`${BASE_URL}/api/lotteries`).then(r=>r.json()),
+    fetch(`${BASE_URL}/api/match-live`).then(r=>r.json()),
+    fetch(`${BASE_URL}/api/virtual-sport`).then(r=>r.json())
+  ])
+  .then(([lotteries, matches, virtualSports])=>{
+    const lotteryHTML = lotteries.map(l=>`<div class="box">🎲 ${l.name}</div>`).join('');
+    const matchHTML = matches.map(m=>`<div class="box">⚽ ${m.home} 🆚 ${m.away} (${m.time})</div>`).join('');
+    const virtualHTML = virtualSports.map(vs=>`<div class="box">🏅 ${vs.name}</div>`).join('');
+    features.innerHTML = lotteryHTML + matchHTML + virtualHTML + `<div class="box">🚀 Aviator</div><div class="box">🎰 Kazino</div>`;
+  })
+  .catch(err=>features.innerHTML="<div class='box'>Erreur connexion backend</div>");
+}
+
+window.onload = loadFeatures;
+setInterval(loadFeatures, 30000);
+</script>
+
+</body>
+</html>
